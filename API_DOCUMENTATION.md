@@ -24,7 +24,7 @@ The API uses JWT (JSON Web Token) for authentication. Frontend devs must handle 
 - **Request Body**:
   ```json
   {
-    "username": "admin",
+    "email": "admin",
     "password": "yourpassword"
   }
   ```

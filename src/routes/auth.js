@@ -81,4 +81,30 @@ router.post('/register', async (req, res) => {
   }
 });
 
+router.get("/profile", async (req, res) => {
+  try {
+    // Extract token from Authorization header
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ msg: "No token provided or invalid format" });
+    }
+
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET); // Verify token
+
+    // Find user without password
+    const user = await User.findById(decoded.user.id).select("-password");
+    if (!user) {
+      return res.status(404).json({ msg: "User not found" });
+    }
+
+    res.json(user); // Return user data
+  } catch (err) {
+    console.error("Profile error:", err);
+    if (err.name === "JsonWebTokenError") {
+      return res.status(401).json({ msg: "Invalid token" });
+    }
+    res.status(500).json({ msg: "Server error" });
+  }
+});
 module.exports = router;
