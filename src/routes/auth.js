@@ -23,17 +23,30 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Bonus: Register endpoint for new admins (hash password)
 router.post('/register', async (req, res) => {
-  const { username, password } = req.body;
+  const { name, department, category, regNumber, email, password } = req.body;
   try {
-    let user = await User.findOne({ username });
-    if (user) return res.status(400).json({ msg: 'User already exists' });
+    let user = await User.findOne({ email });
+    if (user) return res.status(400).json({ msg: 'Email already exists' });
 
-    user = new User({ username, password: await bcrypt.hash(password, 10) });
+    user = await User.findOne({ regNumber });
+    if (user) return res.status(400).json({ msg: 'Registration number already exists' });
+
+    user = new User({
+      name,
+      department,
+      category,
+      regNumber,
+      email,
+      password: await bcrypt.hash(password, 10)
+    });
     await user.save();
-    res.json({ msg: 'User registered' });
+    res.status(200).json({
+      msg: 'User registered successfully',
+      user: { name, department, category, regNumber, email }
+    });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ msg: 'Server error' });
   }
 });

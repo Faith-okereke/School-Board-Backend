@@ -6,7 +6,11 @@ const cors = require('cors');
 dotenv.config();
 const app = express();
 app.use(express.json());
-app.use(cors()); // Allow front-end origin
+app.use(cors({
+  origin: 'http://localhost:5173', // Frontend URL (Vite default port)
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  credentials: true // If you need cookies or auth headers
+}));
 
 // Connect to MongoDB
 mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
