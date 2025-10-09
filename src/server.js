@@ -1,39 +1,43 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const dotenv = require('dotenv');
-const cors = require('cors');
-
-dotenv.config();
+const express = require("express");
+const cors = require("cors");
+const mongoose = require("mongoose");
+const authRoutes = require("./routes/auth");
+const eventRoutes = require("./routes/events");
+const announcementRoutes = require('./routes/announcements')
 const app = express();
+
+// Update CORS to allow the deployed frontend origin
+const allowedOrigins = [
+  "http://localhost:5173", // For local development
+  "https://school-board-frontend.vercel.app", // For deployed frontend
+];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Allow requests with no origin (e.g., mobile apps or curl)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.indexOf(origin) !== -1) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    credentials: true, // Allow cookies/auth headers if needed
+  })
+);
+
 app.use(express.json());
-app.use(cors({
-  origin: 'http://localhost:5173', // Frontend URL (Vite default port)
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  credentials: true // If you need cookies or auth headers
-}));
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
-  .then(() => console.log('MongoDB connected'))
-  .catch(err => console.log(err));
+app.use("/api/auth", authRoutes);
+app.use("/api/events", eventRoutes);
+app.use("/api/announcements", announcementRoutes);
 
-// Routes
-app.use('/api/announcements', require('./routes/announcements'));
-app.use('/api/events', require('./routes/events'));
-app.use('/api/auth', require('./routes/auth'));
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => console.log("MongoDB connected"))
+  .catch((err) => console.error("MongoDB connection error:", err));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-const Event = require('./models/Event');
-
-mongoose.connection.once('open', async () => {
-  console.log('MongoDB connected');
-  const sampleEvent = new Event({
-    title: 'Welcome Event',
-    startDate: new Date('2025-08-18T10:00:00Z'),
-    description: 'First event for students',
-    location: 'Hall A',
-  });
-  await sampleEvent.save();
-  console.log('Sample event added');
-});
