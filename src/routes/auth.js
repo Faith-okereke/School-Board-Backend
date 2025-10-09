@@ -5,27 +5,57 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
+  if (!req.body) {
+    console.log('No request body received');
+    return res.status(400).json({ msg: 'Request body is missing' });
+  }
+
+  const { email, password } = req.body;
   try {
-    const user = await User.findOne({ username });
-    if (!user) return res.status(400).json({ msg: 'Invalid credentials' });
+    if (!email || !password) {
+      console.log('Missing fields:', { email, password });
+      return res.status(400).json({ msg: 'Email and password are required' });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      console.log('User not found for email:', email);
+      return res.status(400).json({ msg: 'Invalid credentials' });
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
+    if (!isMatch) {
+      console.log('Password mismatch for email:', email);
+      return res.status(400).json({ msg: 'Invalid credentials' });
+    }
 
     const payload = { user: { id: user.id } };
     jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
-      if (err) throw err;
+      if (err) {
+        console.error('JWT signing error:', err);
+        throw err;
+      }
       res.json({ token });
     });
   } catch (err) {
+    console.error('Login error:', err);
     res.status(500).json({ msg: 'Server error' });
   }
 });
 
 router.post('/register', async (req, res) => {
+  if (!req.body) {
+    console.log('No request body received');
+    return res.status(400).json({ msg: 'Request body is missing' });
+  }
+
   const { name, department, category, regNumber, email, password } = req.body;
   try {
+    if (!name || !department || !category || !regNumber || !email || !password) {
+      console.log('Missing fields:', { name, department, category, regNumber, email, password });
+      return res.status(400).json({ msg: 'All fields are required' });
+    }
+
     let user = await User.findOne({ email });
     if (user) return res.status(400).json({ msg: 'Email already exists' });
 
@@ -46,7 +76,7 @@ router.post('/register', async (req, res) => {
       user: { name, department, category, regNumber, email }
     });
   } catch (err) {
-    console.error(err);
+    console.error('Register error:', err);
     res.status(500).json({ msg: 'Server error' });
   }
 });
