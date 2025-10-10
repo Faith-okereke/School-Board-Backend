@@ -8,11 +8,18 @@ const userSchema = new mongoose.Schema({
     type: String,
     unique: true,
     required: function () {
-      return this.category === "student"; 
+      return this.category === "student";
     },
   },
   email: { type: String, required: true, unique: true },
-  password: { type: String, required: true }
+  password: { type: String, required: true },
+  username: {
+    type: String,
+    unique: true,
+    default: function () {
+      return this.email; // Use email as a unique username by default
+    }
+  },
 });
 
 module.exports = mongoose.model('User', userSchema);
