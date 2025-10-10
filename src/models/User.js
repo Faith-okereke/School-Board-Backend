@@ -3,8 +3,14 @@ const mongoose = require('mongoose');
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   department: { type: String, required: true },
-  category: { type: String, enum: ['student', 'Admin - Lecturer'], required: true },
-  regNumber: { type: String, required: true, unique: true },
+  category: { type: String, enum: ['Student', 'Admin'], required: true },
+  regNumber: {
+    type: String,
+    unique: true,
+    required: function () {
+      return this.category === "student"; 
+    },
+  },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true }
 });

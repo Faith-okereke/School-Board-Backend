@@ -66,7 +66,7 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ msg: 'All fields are required' });
     }
 
-    const validCategories = ["student", "Admin - Lecturer"];
+    const validCategories = ["Student", "Admin"];
     if (!validCategories.includes(trimmedCategory)) {
       return res.status(400).json({ msg: 'Invalid category' });
     }
