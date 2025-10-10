@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 router.post('/login', async (req, res) => {
+  console.log("Received body:", req.body);
   if (!req.body) {
     console.log('No request body received');
     return res.status(400).json({ msg: 'Request body is missing' });
@@ -44,6 +45,7 @@ router.post('/login', async (req, res) => {
 });
 
 router.post('/register', async (req, res) => {
+  console.log("Received body:", req.body);
   if (!req.body) {
     console.log('No request body received');
     return res.status(400).json({ msg: 'Request body is missing' });
