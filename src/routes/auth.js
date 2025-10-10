@@ -51,29 +51,50 @@ router.post('/register', async (req, res) => {
 
   const { name, department, category, regNumber, email, password } = req.body;
   try {
-    if (!name || !department || !category || !regNumber || !email || !password) {
-      console.log('Missing fields:', { name, department, category, regNumber, email, password });
+
+    const trimmedName = name?.trim();
+    const trimmedDepartment = department?.trim();
+    const trimmedCategory = category?.trim();
+    const trimmedEmail = email?.trim();
+    const trimmedPassword = password?.trim();
+    const trimmedRegNumber = regNumber?.trim();
+
+    if (!trimmedName || !trimmedDepartment || !trimmedCategory || !trimmedEmail || !trimmedPassword) {
+      console.log('Missing or empty fields:', { name, department, category, regNumber, email, password });
       return res.status(400).json({ msg: 'All fields are required' });
     }
 
-    let user = await User.findOne({ email });
+    const validCategories = ["student", "Admin - Lecturer"];
+    if (!validCategories.includes(trimmedCategory)) {
+      return res.status(400).json({ msg: 'Invalid category' });
+    }
+
+    if (trimmedCategory === "student" && !trimmedRegNumber) {
+      console.log('Missing regNumber for student:', { category, regNumber });
+      return res.status(400).json({ msg: 'Registration number is required for students' });
+    }
+
+    let user = await User.findOne({ email: trimmedEmail });
     if (user) return res.status(400).json({ msg: 'Email already exists' });
 
-    user = await User.findOne({ regNumber });
-    if (user) return res.status(400).json({ msg: 'Registration number already exists' });
+    if (trimmedRegNumber) {
+      user = await User.findOne({ regNumber: trimmedRegNumber });
+      if (user) return res.status(400).json({ msg: 'Registration number already exists' });
+    }
 
+    // Create user
     user = new User({
-      name,
-      department,
-      category,
-      regNumber,
-      email,
-      password: await bcrypt.hash(password, 10)
+      name: trimmedName,
+      department: trimmedDepartment,
+      category: trimmedCategory,
+      regNumber: trimmedRegNumber || undefined, // Only set if provided
+      email: trimmedEmail,
+      password: await bcrypt.hash(trimmedPassword, 10),
     });
     await user.save();
     res.status(200).json({
       msg: 'User registered successfully',
-      user: { name, department, category, regNumber, email }
+      user: { name: trimmedName, department: trimmedDepartment, category: trimmedCategory, regNumber: trimmedRegNumber, email: trimmedEmail },
     });
   } catch (err) {
     console.error('Register error:', err);
