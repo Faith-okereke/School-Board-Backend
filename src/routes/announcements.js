@@ -19,8 +19,19 @@ router.get('/', async (req, res) => {
 
 // POST new (admin only)
 router.post('/', auth, async (req, res) => {
+  const { title, content } = req.body; // Only require title and content
+  const author = req.user.name;
+  if (!title || !content) {
+    return res.status(400).json({ msg: 'Title and content are required' });
+  }
   try {
-    const newAnn = new Announcement(req.body);
+    const newAnn = new Announcement({
+      title,
+      content,
+      author, // Set the admin's name
+      date: new Date(), // Explicitly set date if needed
+      isArchived: false, // Ensure default is applied
+    });
     await newAnn.save();
     res.json(newAnn);
   } catch (err) {
