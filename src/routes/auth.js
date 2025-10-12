@@ -29,12 +29,15 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ msg: 'Invalid credentials' });
     }
 
-    const payload = { user: { id: user.id } };
+    // Ensure name exists, provide fallback if missing
+    const userName = user.name || 'Unknown';
+    const payload = { user: { id: user._id, name: userName } };
     jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
       if (err) {
         console.error('JWT signing error:', err);
         throw err;
       }
+      console.log('Generated token payload:', payload); // Debug
       res.json({ token });
     });
   } catch (err) {
@@ -43,13 +46,14 @@ router.post('/login', async (req, res) => {
   }
 });
 
+
 router.post('/register', async (req, res) => {
   if (!req.body) {
     console.log('No request body received');
     return res.status(400).json({ msg: 'Request body is missing' });
   }
 
-  const { name, department, category, regNumber, email, password } = req.body; // Using name for now
+  const { name, department, category, regNumber, email, password } = req.body;
   try {
     if (!name || !department || !category || (!regNumber && category.toLowerCase() === "student") || !email || !password) {
       console.log('Missing fields:', { name, department, category, regNumber, email, password });
@@ -86,24 +90,23 @@ router.post('/register', async (req, res) => {
     }
   }
 });
+
+
 router.get("/profile", async (req, res) => {
   try {
-    // Extract token from Authorization header
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({ msg: "No token provided or invalid format" });
     }
 
     const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET); // Verify token
-
-    // Find user without password
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.user.id).select("-password");
     if (!user) {
       return res.status(404).json({ msg: "User not found" });
     }
 
-    res.json(user); // Return user data
+    res.json(user);
   } catch (err) {
     console.error("Profile error:", err);
     if (err.name === "JsonWebTokenError") {
@@ -112,4 +115,5 @@ router.get("/profile", async (req, res) => {
     res.status(500).json({ msg: "Server error" });
   }
 });
+
 module.exports = router;
