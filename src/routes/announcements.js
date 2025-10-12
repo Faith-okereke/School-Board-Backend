@@ -7,19 +7,25 @@ const Announcement = require('../models/Announcement');
 router.get('/', async (req, res) => {
   const { search, archived } = req.query;
   let query = {};
-  if (search) query.$text = { $search: search }; // Add text index in MongoDB for better search
+  console.log('Search query params:', { search, archived }); // Debug log
+  if (search) {
+    console.log('Attempting text search for:', search); // Debug log
+    query.$text = { $search: search };
+  }
   if (archived !== undefined) query.isArchived = archived === 'true';
   try {
+    console.log('Executing query:', query); // Debug log
     const announcements = await Announcement.find(query).sort({ date: -1 });
     res.json(announcements);
   } catch (err) {
-    res.status(500).json({ msg: 'Server error' });
+    console.error('Announcement search error:', err.message, err.stack); // Detailed log
+    res.status(500).json({ msg: 'Server error', error: err.message });
   }
 });
 
 // POST new (admin only)
 router.post('/', auth, async (req, res) => {
-  const { title, content } = req.body; // Only require title and content
+  const { title, content } = req.body; 
   const author = req.user.name;
   if (!title || !content) {
     return res.status(400).json({ msg: 'Title and content are required' });
@@ -28,9 +34,9 @@ router.post('/', auth, async (req, res) => {
     const newAnn = new Announcement({
       title,
       content,
-      author, // Set the admin's name
-      date: new Date(), // Explicitly set date if needed
-      isArchived: false, // Ensure default is applied
+      author, 
+      date: new Date(), 
+      isArchived: false,
     });
     await newAnn.save();
     res.json(newAnn);
