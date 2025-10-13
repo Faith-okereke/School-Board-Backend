@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 const authRoutes = require("./routes/auth");
 const eventRoutes = require("./routes/events");
 const announcementRoutes = require('./routes/announcements')
+const cron = require('node-cron');
+const Event = require('./models/Event');
 const app = express();
 
 // Update CORS to allow the deployed frontend origin
@@ -41,3 +43,18 @@ mongoose
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+// Run daily at midnight (WAT)
+cron.schedule('0 0 * * *', async () => {
+  try {
+    const result = await Event.updateMany(
+      { endDate: { $lt: new Date() }, isArchived: false },
+      { $set: { isArchived: true } }
+    );
+    console.log(`Archived ${result.modifiedCount} past events`);
+  } catch (err) {
+    console.error('Event archiving error:', err);
+  }
+}, {
+  timezone: 'Africa/Lagos'
+});
