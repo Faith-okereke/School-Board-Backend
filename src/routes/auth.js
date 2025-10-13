@@ -48,46 +48,68 @@ router.post('/login', async (req, res) => {
 
 
 router.post('/register', async (req, res) => {
-  if (!req.body) {
-    console.log('No request body received');
-    return res.status(400).json({ msg: 'Request body is missing' });
-  }
+  if (!req.body) return res.status(400).json({ msg: 'Request body is missing' });
 
   const { name, department, category, regNumber, email, password } = req.body;
+  const cleanRegNumber = regNumber?.trim();
+
   try {
-    if (!name || !department || !category || (!regNumber && category.toLowerCase() === "student") || !email || !password) {
-      console.log('Missing fields:', { name, department, category, regNumber, email, password });
+    // Validate required fields
+    if (!name || !department || !category || !email || !password) {
+      console.log('Missing fields:', { name, department, category, cleanRegNumber, email, password });
       return res.status(400).json({ msg: 'All fields are required' });
     }
 
-    let user = await User.findOne({ email });
-    if (user) return res.status(400).json({ msg: 'Email already exists' });
+    // Validate regNumber for Students
+    if (category === 'Student' && !cleanRegNumber) {
+      return res.status(400).json({ msg: 'Registration number is required for students' });
+    }
 
-    user = await User.findOne({ regNumber });
-    if (user) return res.status(400).json({ msg: 'Registration number already exists' });
+    // Check if email already exists
+    const existingEmail = await User.findOne({ email });
+    if (existingEmail) return res.status(400).json({ msg: 'Email already exists' });
 
-    console.log("Creating user:", { name, department, category, regNumber, email });
-    user = new User({
+    // Check if regNumber already exists (for Students only, as Admin regNumber is generated)
+    if (category === 'Student' && cleanRegNumber) {
+      const existingRegNumber = await User.findOne({ regNumber: cleanRegNumber });
+      if (existingRegNumber) {
+        return res.status(400).json({ msg: 'Registration number already exists' });
+      }
+    }
+
+    // Create user data object
+    const userData = {
       name,
       department,
       category,
-      regNumber,
       email,
       password: await bcrypt.hash(password, 10),
-    });
+    };
+
+    // Include regNumber for Students
+    if (category === 'Student' && cleanRegNumber) {
+      userData.regNumber = cleanRegNumber;
+    }
+    // For Admins, regNumber will be set by the schema's default or pre-save hook
+
+    const user = new User(userData);
     await user.save();
-    console.log("User saved:", user._id);
+
+    const payload = { user: { id: user._id, name: user.name } };
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+
     res.status(200).json({
       msg: 'User registered successfully',
-      user: { name, department, category, regNumber, email },
+      token,
+      user: { name, department, category, regNumber: user.regNumber || 'N/A', email },
     });
   } catch (err) {
     console.error('Register error:', err);
     if (err.code === 11000) {
-      res.status(400).json({ msg: 'Duplicate key error', error: err.errmsg });
-    } else {
-      res.status(500).json({ msg: 'Server error', error: err.message });
+      const field = Object.keys(err.keyValue)[0];
+      return res.status(400).json({ msg: `Duplicate ${field} error`, error: err.errmsg });
     }
+    res.status(500).json({ msg: 'Server error', error: err.message });
   }
 });
 
